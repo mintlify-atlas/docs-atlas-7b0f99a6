@@ -1,0 +1,53 @@
+---
+title: "View your workout history"
+description: "PumpBuddy stores every completed workout. Learn how history is used for load suggestions and how to review past session summaries."
+---
+
+Every workout you complete in PumpBuddy is stored permanently in PostgreSQL. This history is the foundation of two things: load suggestions that help you pick up where you left off, and a reliable record of your progress over time that you can query and analyze.
+
+## What is stored
+
+When you finish a workout, PumpBuddy writes a complete record to the database. Each completed workout includes:
+
+| Field | Description |
+|---|---|
+| `training_plan_name` | The name of the training plan you followed. |
+| `gym_name` | The gym you trained at, or `null` for free-mode sessions. |
+| `started_at` | Timestamp when the workout started. |
+| `completed_at` | Timestamp when you clicked **Finish Workout**. |
+| `exercise_count` | The number of exercises in the plan. |
+| `completed_set_count` | The total number of sets you logged across all exercises. |
+
+At the set level, each entry records the set index, the side (`LEFT`, `RIGHT`, or `BILATERAL`), the load value, the repetition value (reps or seconds), and the timestamp it was completed. The load is stored in both display units and a canonical kilogram value for analysis.
+
+## Load suggestions
+
+Before you log your first set in a new session, PumpBuddy checks your workout history for the most recent set you logged for the same exercise, variant, and station combination. That load value is surfaced as the suggested starting load for the current set.
+
+This means the more consistently you train at the same station with the same variant, the more accurate PumpBuddy's suggestions become. Switching gyms, variants, or stations gives you a fresh starting point with no suggestion.
+
+<Tip>
+  Load suggestions are per variant and per station. If you train at two different gyms with different equipment, PumpBuddy tracks history separately for each and suggests appropriately for whichever station you select.
+</Tip>
+
+## Last-completed-at on training plan summaries
+
+The start screen shows each training plan alongside a `last_completed_at` timestamp — the date and time of your most recent completed workout for that plan. This lets you see at a glance how recently you ran each plan and decide what to train next.
+
+## Durability
+
+PumpBuddy does not delete completed workout data during normal usage. As long as the PostgreSQL volume persists, your history remains intact. The only operation that removes workout data is running `docker compose down --volumes`, which destroys the database volume entirely.
+
+<Warning>
+  Running `docker compose down --volumes` deletes all data, including your full workout history. Always back up the PostgreSQL volume before performing destructive operations on the Docker stack.
+</Warning>
+
+## Why durable history matters
+
+A consistent training log lets you track real progress rather than relying on memory. Over time, your PumpBuddy history shows you:
+
+- Which exercises you have been progressing on (increasing load or reps over sessions).
+- Which sessions you skipped or cut short.
+- How your training volume (total weight moved, sets per session) has changed.
+
+Because PumpBuddy stores data in a standard PostgreSQL database, you can connect any SQL client or analytics tool to query your history directly if you want to build custom reports or charts beyond what the app itself shows.

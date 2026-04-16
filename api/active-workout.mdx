@@ -1,0 +1,353 @@
+---
+title: "Active Workout API endpoints"
+description: "Manage a live workout session with the /api/active-workout endpoints: create, update progress after each set, complete, or cancel the session."
+---
+
+The active workout endpoints manage the lifecycle of a workout that is currently in progress. The typical flow is: create the session with the first confirmed exercise, call the update endpoint after each subsequent exercise is completed, then either complete or cancel the session. Only one active workout can exist per user at a time.
+
+---
+
+## Get the active workout
+
+Returns the current in-progress workout for the authenticated user.
+
+```
+GET /api/active-workout
+```
+
+Returns `404 Not Found` if no active workout exists.
+
+### Response
+
+<ResponseField name="workout" type="object">
+  The active workout.
+
+  <Expandable title="workout fields">
+    <ResponseField name="id" type="string">
+      Unique ID of the active workout. Use this as `workout_id` in update, complete, and cancel requests.
+    </ResponseField>
+    <ResponseField name="training_plan_id" type="string">
+      The training plan ID.
+    </ResponseField>
+    <ResponseField name="training_plan_name" type="string">
+      Display name of the training plan.
+    </ResponseField>
+    <ResponseField name="gym_id" type="string | null">
+      The gym ID, or `null` for free-mode workouts.
+    </ResponseField>
+    <ResponseField name="gym_name" type="string | null">
+      The gym display name, or `null` for free-mode workouts.
+    </ResponseField>
+    <ResponseField name="started_at" type="string">
+      ISO 8601 timestamp of when the workout was started.
+    </ResponseField>
+    <ResponseField name="updated_at" type="string">
+      ISO 8601 timestamp of the most recent update to this workout.
+    </ResponseField>
+    <ResponseField name="current_exercise_position" type="number">
+      The 1-based position of the exercise currently being performed.
+    </ResponseField>
+    <ResponseField name="total_exercise_count" type="number">
+      Total number of exercises in the plan.
+    </ResponseField>
+    <ResponseField name="exercises" type="array">
+      List of confirmed exercises (those that have been completed or have a selection snapshot).
+
+      <Expandable title="exercise fields">
+        <ResponseField name="training_plan_exercise_id" type="string">
+          The training plan exercise slot ID.
+        </ResponseField>
+        <ResponseField name="position" type="number">
+          1-based position within the workout.
+        </ResponseField>
+        <ResponseField name="exercise_name" type="string">
+          Display name of the exercise.
+        </ResponseField>
+        <ResponseField name="selected_training_plan_exercise_variant_id" type="string | null">
+          The selected plan-exercise-variant option ID, or `null`.
+        </ResponseField>
+        <ResponseField name="selected_variant_id" type="string | null">
+          The selected exercise variant ID, or `null`.
+        </ResponseField>
+        <ResponseField name="selected_variant_name" type="string | null">
+          Display name of the selected variant, or `null`.
+        </ResponseField>
+        <ResponseField name="load_input_mode" type="string | null">
+          `"TOTAL"` or `"PER_SIDE"`, or `null` when not applicable.
+        </ResponseField>
+        <ResponseField name="set_tracking_mode" type="string | null">
+          `"BILATERAL"` or `"UNILATERAL"`, or `null` when not applicable.
+        </ResponseField>
+        <ResponseField name="selected_station_id" type="string | null">
+          The selected equipment station ID, or `null`.
+        </ResponseField>
+        <ResponseField name="selected_station_name" type="string | null">
+          Display name of the selected station, or `null`.
+        </ResponseField>
+        <ResponseField name="skipped_at" type="string | null">
+          ISO 8601 timestamp of when the exercise was skipped, or `null` if it was not skipped.
+        </ResponseField>
+        <ResponseField name="completed_at" type="string | null">
+          ISO 8601 timestamp of when the exercise was completed, or `null`.
+        </ResponseField>
+        <ResponseField name="completed_sets" type="array">
+          Sets that have been logged for this exercise.
+
+          <Expandable title="completed set fields">
+            <ResponseField name="set_index" type="number">
+              1-based index of this set within the exercise.
+            </ResponseField>
+            <ResponseField name="set_side" type="string">
+              Which side was trained. One of `"BILATERAL"`, `"LEFT"`, or `"RIGHT"`.
+            </ResponseField>
+            <ResponseField name="load_value" type="number | null">
+              Total load in kg, or `null` if no load was recorded.
+            </ResponseField>
+            <ResponseField name="load_value_per_side" type="number | null">
+              Per-side load in kg when `load_input_mode` is `"PER_SIDE"`, or `null`.
+            </ResponseField>
+            <ResponseField name="repetition_kind" type="string | null">
+              `"REPS"` or `"SECS"`, or `null`.
+            </ResponseField>
+            <ResponseField name="repetition_value" type="number | null">
+              Repetitions or seconds completed, or `null`.
+            </ResponseField>
+          </Expandable>
+        </ResponseField>
+        <ResponseField name="suggested_set" type="object">
+          The suggested next set based on past performance and plan configuration.
+
+          <Expandable title="suggested set fields">
+            <ResponseField name="set_index" type="number">
+              The index this suggested set targets.
+            </ResponseField>
+            <ResponseField name="set_side" type="string">
+              `"BILATERAL"`, `"LEFT"`, or `"RIGHT"`.
+            </ResponseField>
+            <ResponseField name="suggested_load_input_kg" type="number | null">
+              Suggested load to display in the input field. When `load_input_mode` is `"PER_SIDE"` this is the per-side value; otherwise it equals `suggested_load_total_kg`.
+            </ResponseField>
+            <ResponseField name="suggested_load_total_kg" type="number | null">
+              Suggested total load in kg.
+            </ResponseField>
+            <ResponseField name="repetition_kind" type="string | null">
+              `"REPS"` or `"SECS"`, or `null`.
+            </ResponseField>
+            <ResponseField name="repetition_value" type="number | null">
+              Suggested repetition or seconds target, or `null`.
+            </ResponseField>
+          </Expandable>
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+---
+
+## Start a new active workout
+
+Create a new in-progress workout session. This call is made after the user confirms the first exercise selection. The request must include at least one confirmed exercise.
+
+```
+POST /api/active-workout
+```
+
+Returns `201 Created` with the created active workout (same shape as `GET /api/active-workout`).
+
+### Request body
+
+<ParamField body="training_plan_id" type="string" required>
+  The ID of the training plan to follow.
+</ParamField>
+
+<ParamField body="gym_id" type="string | null">
+  The gym ID for a configured-gym workout, or `null` for free mode.
+</ParamField>
+
+<ParamField body="started_at" type="string" required>
+  ISO 8601 timestamp of when the workout started.
+</ParamField>
+
+<ParamField body="current_exercise_position" type="number" required>
+  The 1-based position of the exercise currently being performed. Must be at least `1` and must not exceed `total_exercise_count`.
+</ParamField>
+
+<ParamField body="total_exercise_count" type="number" required>
+  Total number of exercises in the plan. Must be at least `1`.
+</ParamField>
+
+<ParamField body="exercises" type="array" required>
+  Confirmed exercises. Must contain at least one entry and must not contain more entries than `total_exercise_count`.
+
+  <Expandable title="exercise fields">
+    <ParamField body="training_plan_exercise_id" type="string" required>
+      The training plan exercise slot ID.
+    </ParamField>
+    <ParamField body="position" type="number" required>
+      1-based position. Must be unique across entries.
+    </ParamField>
+    <ParamField body="selected_training_plan_exercise_variant_id" type="string | null">
+      Required for configured-gym workouts; must be `null` for free-mode workouts.
+    </ParamField>
+    <ParamField body="selected_variant_id" type="string | null">
+      Required for configured-gym workouts; must be `null` for free-mode workouts.
+    </ParamField>
+    <ParamField body="load_input_mode" type="string">
+      `"TOTAL"` or `"PER_SIDE"`.
+    </ParamField>
+    <ParamField body="set_tracking_mode" type="string">
+      `"BILATERAL"` or `"UNILATERAL"`.
+    </ParamField>
+    <ParamField body="selected_station_id" type="string | null">
+      The station ID, or `null`. Must be `null` for free-mode workouts.
+    </ParamField>
+    <ParamField body="skipped_at" type="string | null">
+      ISO 8601 timestamp if the exercise was skipped instead of completed, otherwise `null`. An exercise with `skipped_at` must not include any `completed_sets`.
+    </ParamField>
+    <ParamField body="completed_sets" type="array" required>
+      Sets that have been logged. May be empty only when the exercise has a full variant selection but no sets recorded yet (pre-set selection snapshot), or when `skipped_at` is set.
+
+      <Expandable title="set fields">
+        <ParamField body="set_index" type="number" required>
+          1-based index of this set. Must be greater than `0`.
+        </ParamField>
+        <ParamField body="set_side" type="string" required>
+          `"BILATERAL"`, `"LEFT"`, or `"RIGHT"`.
+        </ParamField>
+        <ParamField body="load_value" type="number | null">
+          Total load in kg, or `null`. Must be a non-negative finite number when provided.
+        </ParamField>
+        <ParamField body="load_value_per_side" type="number | null">
+          Per-side load in kg when `load_input_mode` is `"PER_SIDE"`, or `null`.
+        </ParamField>
+        <ParamField body="repetition_kind" type="string">
+          `"REPS"` or `"SECS"`.
+        </ParamField>
+        <ParamField body="repetition_value" type="number | null">
+          Repetitions or seconds completed. Must be greater than `0` when provided.
+        </ParamField>
+      </Expandable>
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="first_confirmed_exercise_position" type="number" required>
+  The position of the first exercise confirmed by the user. Must be at least `1`.
+</ParamField>
+
+---
+
+## Update an active workout
+
+Save progress after each exercise or set is completed. Send the full current state of all confirmed exercises on every call.
+
+```
+PUT /api/active-workout/{workout_id}
+```
+
+Returns `200 OK` with the updated active workout (same shape as `GET /api/active-workout`).
+
+### Path parameters
+
+<ParamField path="workout_id" type="string" required>
+  The ID of the active workout to update.
+</ParamField>
+
+### Request body
+
+Same as `POST /api/active-workout`, except `first_confirmed_exercise_position` is replaced by:
+
+<ParamField body="last_confirmed_exercise_position" type="number" required>
+  The position of the most recently confirmed exercise. Must be at least `1`.
+</ParamField>
+
+All other fields (`training_plan_id`, `gym_id`, `started_at`, `current_exercise_position`, `total_exercise_count`, `exercises`) are the same as in the create request.
+
+### Example (update after one set)
+
+```bash
+curl -b cookies.txt -X PUT \
+  https://your-pumpbuddy-host/api/active-workout/workout-uuid \
+  -H "Content-Type: application/json" \
+  -d '{
+    "training_plan_id": "plan-uuid",
+    "gym_id": "gym-uuid",
+    "started_at": "2026-04-16T09:00:00Z",
+    "current_exercise_position": 2,
+    "total_exercise_count": 5,
+    "last_confirmed_exercise_position": 1,
+    "exercises": [
+      {
+        "training_plan_exercise_id": "tpe-uuid-1",
+        "position": 1,
+        "selected_training_plan_exercise_variant_id": "option-uuid",
+        "selected_variant_id": "variant-uuid",
+        "load_input_mode": "TOTAL",
+        "set_tracking_mode": "BILATERAL",
+        "selected_station_id": "station-uuid",
+        "skipped_at": null,
+        "completed_sets": [
+          {
+            "set_index": 1,
+            "set_side": "BILATERAL",
+            "load_value": 80.0,
+            "load_value_per_side": null,
+            "repetition_kind": "REPS",
+            "repetition_value": 10
+          }
+        ]
+      }
+    ]
+  }'
+```
+
+---
+
+## Cancel an active workout
+
+Discard the in-progress workout without saving it as a completed record.
+
+```
+DELETE /api/active-workout/{workout_id}
+```
+
+Returns `204 No Content`.
+
+### Path parameters
+
+<ParamField path="workout_id" type="string" required>
+  The ID of the active workout to cancel.
+</ParamField>
+
+---
+
+## Complete an active workout
+
+Finalize the workout session and save it as a completed record. Returns a workout summary rather than the active workout object.
+
+```
+POST /api/active-workout/{workout_id}/complete
+```
+
+Returns `200 OK` with a [workout summary](/api/workouts#get-a-workout-summary) body.
+
+### Path parameters
+
+<ParamField path="workout_id" type="string" required>
+  The ID of the active workout to complete.
+</ParamField>
+
+### Request body
+
+Same fields as `PUT /api/active-workout/{workout_id}`, plus:
+
+<ParamField body="completed_at" type="string" required>
+  ISO 8601 timestamp of when the workout was finished.
+</ParamField>
+
+<ParamField body="last_confirmed_exercise_position" type="number" required>
+  The position of the last confirmed exercise. Must be at least `1`.
+</ParamField>
+
+All other progress fields (`training_plan_id`, `gym_id`, `started_at`, `current_exercise_position`, `total_exercise_count`, `exercises`) follow the same rules as the create and update requests.

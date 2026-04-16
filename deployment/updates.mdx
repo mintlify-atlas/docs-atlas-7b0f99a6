@@ -1,0 +1,53 @@
+---
+title: "Update PumpBuddy to a new version"
+description: "Safely update PumpBuddy to a new release by pulling updated GHCR images and restarting the Compose stack without touching your PostgreSQL data volume."
+---
+
+Updating PumpBuddy is a two-step process: pull the new images, then restart the stack. Because the PostgreSQL data lives in an external named volume that is declared `external: true` in the Compose file, it is never touched by an image pull or a standard `up -d` restart.
+
+<Warning>
+  Never run `docker compose down --volumes` when updating. The `--volumes` flag removes named volumes, including `pumpbuddy-postgres-data`, which permanently deletes all stored workout history and configuration. Always use the pull-then-up pattern shown below.
+</Warning>
+
+## Update steps
+
+<Steps>
+  <Step title="Update APP_VERSION in .env.prod">
+    Open `runtime/compose/.env.prod` and change `APP_VERSION` to the new release tag — for example:
+
+    ```bash
+    APP_VERSION=v1.3.0
+    ```
+
+    Release tags are listed on the [GitHub Releases page](https://github.com/christianpflugradt/PumpBuddy/releases). The value must exactly match a published tag because Docker Compose passes it directly to the GHCR image reference:
+
+    - `ghcr.io/christianpflugradt/pumpbuddy-backend:<APP_VERSION>`
+    - `ghcr.io/christianpflugradt/pumpbuddy-renderer:<APP_VERSION>`
+  </Step>
+
+  <Step title="Pull the new images">
+    Download the new images from GHCR without stopping the running stack:
+
+    ```bash
+    docker compose --env-file runtime/compose/.env.prod -f runtime/compose/compose.prod.yaml pull
+    ```
+  </Step>
+
+  <Step title="Restart the stack">
+    Bring the stack up with the newly pulled images. Running containers are recreated; the PostgreSQL data volume is untouched.
+
+    ```bash
+    docker compose --env-file runtime/compose/.env.prod -f runtime/compose/compose.prod.yaml up -d
+    ```
+
+    Docker Compose recreates only the services whose image has changed. The `init-access-key` service will not regenerate an access key because the `users` table is no longer empty.
+  </Step>
+</Steps>
+
+## Verifying the update
+
+After the stack restarts, confirm the new version is running by checking the renderer at `http://<your-host>:8080` or inspecting the container images:
+
+```bash
+docker compose --env-file runtime/compose/.env.prod -f runtime/compose/compose.prod.yaml ps
+```

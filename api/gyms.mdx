@@ -1,0 +1,51 @@
+---
+title: "Gyms API endpoint"
+description: "GET /api/gyms — list gyms configured for the authenticated user. Returns id and name for each gym. Required for configured-gym workout mode."
+---
+
+The gyms endpoint returns the gyms that are configured and visible to the authenticated user. Gym data is managed through the data model rather than through this API, so this endpoint is read-only in the current version.
+
+---
+
+## List gyms
+
+Returns an array of gym summaries. The list is scoped to the authenticated user.
+
+```
+GET /api/gyms
+```
+
+### Response
+
+Returns a JSON array. Each element represents one gym.
+
+<ResponseField name="id" type="string">
+  Unique identifier for the gym (UUID string). Use this value as `gym_id` when starting a workout or requesting exercise variant options.
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  Display name of the gym.
+</ResponseField>
+
+### Example
+
+```bash
+curl -b cookies.txt https://your-pumpbuddy-host/api/gyms
+```
+
+```json
+[
+  {
+    "id": "gym-uuid-1",
+    "name": "Main Gym"
+  },
+  {
+    "id": "gym-uuid-2",
+    "name": "Home Gym"
+  }
+]
+```
+
+<Note>
+Gyms are configured at the data level and are not created or modified through this API in the current version. If no gyms are configured, the array is empty and workouts must be performed in free mode (no `gym_id`).
+</Note>

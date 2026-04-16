@@ -1,97 +1,61 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "PumpBuddy: self-hosted personal training companion"
+description: "PumpBuddy helps you define training plans, execute structured gym workouts with minimal friction, and keep a reliable, analyzable training history."
 ---
 
-## Setting up
+PumpBuddy is a self-hosted personal gym workout companion built for one person: you. It focuses on structured training plans, low-friction workout execution, and durable training history — without the noise of social features or subscription gates.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Deploy PumpBuddy and log your first workout in minutes
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Architecture" icon="sitemap" href="/architecture">
+    Understand the three-service design behind PumpBuddy
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Deployment" icon="server" href="/deployment/production">
+    Run PumpBuddy in production with Docker Compose
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="API Reference" icon="code" href="/api/overview">
+    Explore the full REST API surface
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## What PumpBuddy does
 
-Everything you need to create world-class documentation.
+PumpBuddy gives you a structured environment to manage your gym life:
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+- **Define training plans** — organize exercises into versioned plans that evolve as your training does
+- **Execute workouts** — follow your plan set by set, with the app tracking load, reps, and progress automatically
+- **Review your history** — every completed workout is stored and queryable, giving you an honest record of your progress
 
-## Need inspiration?
+PumpBuddy is intentionally a **personal tool, not a social platform**. There are no friend requests, leaderboards, or public profiles.
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+## How it works
+
+<Steps>
+  <Step title="Deploy">
+    Spin up the Docker Compose stack — renderer, backend, and PostgreSQL — on any machine or VPS.
+  </Step>
+  <Step title="Log in">
+    Use the initial access key generated on first startup to authenticate. Set a display name and optionally configure your favorite gym.
+  </Step>
+  <Step title="Select a training plan and gym">
+    Pick from your available training plans. Choose a gym to use equipment-linked workout mode, or skip it for free-mode.
+  </Step>
+  <Step title="Work out and save">
+    Execute your plan exercise by exercise. Log each set's load and reps. PumpBuddy saves your progress as you go.
+  </Step>
+</Steps>
+
+## Technology at a glance
+
+| Layer | Technology |
+|---|---|
+| Frontend | TypeScript + Web Components |
+| Backend | Rust (Axum) |
+| Database | PostgreSQL |
+| Deployment | Docker Compose |
+
+<Note>
+  PumpBuddy is released under the **PolyForm Noncommercial License 1.0.0**. Commercial use requires explicit permission from the licensor.
+</Note>

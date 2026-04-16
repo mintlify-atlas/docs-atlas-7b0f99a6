@@ -1,0 +1,215 @@
+---
+title: "Workouts API endpoints"
+description: "POST /api/workouts to record a completed workout directly. GET /api/workouts/{id}/summary to retrieve training plan name, gym, timestamps, and set counts."
+---
+
+The workouts endpoints let you record a completed workout directly (without going through the active workout flow) and retrieve a summary of any completed workout. Both endpoints require an active session.
+
+---
+
+## Create a completed workout
+
+Record a finished workout in a single request. This endpoint is intended for cases where the workout result is known upfront, such as when importing data or completing a very simple workout. For interactive, set-by-set tracking use the [Active Workout](/api/active-workout) endpoints instead.
+
+```
+POST /api/workouts
+```
+
+### Request body
+
+<ParamField body="training_plan_id" type="string" required>
+  The ID of the training plan this workout follows.
+</ParamField>
+
+<ParamField body="gym_id" type="string | null">
+  The ID of the gym where the workout took place. Pass `null` for a free-mode workout (no gym). When a gym ID is provided, each exercise must include `selected_training_plan_exercise_variant_id` and `selected_variant_id`.
+</ParamField>
+
+<ParamField body="started_at" type="string | null">
+  ISO 8601 timestamp of when the workout began, or `null`.
+</ParamField>
+
+<ParamField body="completed_at" type="string | null">
+  ISO 8601 timestamp of when the workout ended, or `null`.
+</ParamField>
+
+<ParamField body="exercises" type="array" required>
+  List of exercises performed. Positions must be unique and at least 1.
+
+  <Expandable title="exercise fields">
+    <ParamField body="training_plan_exercise_id" type="string" required>
+      The training plan exercise slot ID this result belongs to.
+    </ParamField>
+    <ParamField body="position" type="number" required>
+      1-based position of this exercise within the workout. Must be unique across exercises.
+    </ParamField>
+    <ParamField body="selected_training_plan_exercise_variant_id" type="string | null">
+      The option (plan-exercise-variant link) ID used for this exercise. Required when `gym_id` is set.
+    </ParamField>
+    <ParamField body="selected_variant_id" type="string | null">
+      The exercise variant ID used. Required when `gym_id` is set.
+    </ParamField>
+    <ParamField body="selected_station_id" type="string | null">
+      The equipment station ID used, or `null` if no station was selected.
+    </ParamField>
+    <ParamField body="set" type="object" required>
+      The single set result for this exercise.
+
+      <Expandable title="set fields">
+        <ParamField body="load_value" type="number | null">
+          The load used in kilograms, or `null` if no load was recorded. Must be a non-negative finite number when provided.
+        </ParamField>
+        <ParamField body="repetition_kind" type="string">
+          How repetitions are counted. One of `"REPS"` or `"SECS"`.
+        </ParamField>
+        <ParamField body="repetition_value" type="number | null">
+          The number of repetitions or seconds completed. Must be greater than `0` when provided.
+        </ParamField>
+      </Expandable>
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+### Response
+
+Returns `201 Created` with a workout summary body.
+
+<ResponseField name="id" type="string">
+  Unique ID of the newly created workout record.
+</ResponseField>
+
+<ResponseField name="training_plan_id" type="string">
+  The training plan ID.
+</ResponseField>
+
+<ResponseField name="training_plan_name" type="string">
+  Display name of the training plan.
+</ResponseField>
+
+<ResponseField name="gym_id" type="string | null">
+  The gym ID, or `null` for free-mode workouts.
+</ResponseField>
+
+<ResponseField name="gym_name" type="string | null">
+  The gym display name, or `null` for free-mode workouts.
+</ResponseField>
+
+<ResponseField name="started_at" type="string | null">
+  ISO 8601 timestamp of the workout start, or `null`.
+</ResponseField>
+
+<ResponseField name="completed_at" type="string | null">
+  ISO 8601 timestamp of workout completion, or `null`.
+</ResponseField>
+
+<ResponseField name="exercise_count" type="number">
+  Number of exercises recorded.
+</ResponseField>
+
+<ResponseField name="completed_set_count" type="number">
+  Total number of sets recorded across all exercises.
+</ResponseField>
+
+### Example
+
+```bash
+curl -b cookies.txt -X POST https://your-pumpbuddy-host/api/workouts \
+  -H "Content-Type: application/json" \
+  -d '{
+    "training_plan_id": "plan-uuid",
+    "gym_id": null,
+    "started_at": "2026-04-16T09:00:00Z",
+    "completed_at": "2026-04-16T09:45:00Z",
+    "exercises": [
+      {
+        "training_plan_exercise_id": "tpe-uuid-1",
+        "position": 1,
+        "selected_training_plan_exercise_variant_id": null,
+        "selected_variant_id": null,
+        "selected_station_id": null,
+        "set": {
+          "load_value": 80.0,
+          "repetition_kind": "REPS",
+          "repetition_value": 10
+        }
+      }
+    ]
+  }'
+```
+
+---
+
+## Get a workout summary
+
+Retrieve the summary of a specific completed workout. The workout must belong to the authenticated user.
+
+```
+GET /api/workouts/{workout_id}/summary
+```
+
+### Path parameters
+
+<ParamField path="workout_id" type="string" required>
+  The ID of the workout to retrieve.
+</ParamField>
+
+### Response
+
+<ResponseField name="id" type="string">
+  The workout ID.
+</ResponseField>
+
+<ResponseField name="training_plan_id" type="string">
+  The training plan ID.
+</ResponseField>
+
+<ResponseField name="training_plan_name" type="string">
+  Display name of the training plan.
+</ResponseField>
+
+<ResponseField name="gym_id" type="string | null">
+  The gym ID, or `null` for free-mode workouts.
+</ResponseField>
+
+<ResponseField name="gym_name" type="string | null">
+  The gym display name, or `null` for free-mode workouts.
+</ResponseField>
+
+<ResponseField name="started_at" type="string | null">
+  ISO 8601 timestamp of the workout start, or `null`.
+</ResponseField>
+
+<ResponseField name="completed_at" type="string | null">
+  ISO 8601 timestamp of workout completion, or `null`.
+</ResponseField>
+
+<ResponseField name="exercise_count" type="number">
+  Number of exercises in the workout.
+</ResponseField>
+
+<ResponseField name="completed_set_count" type="number">
+  Total number of completed sets across all exercises.
+</ResponseField>
+
+### Example
+
+```bash
+curl -b cookies.txt \
+  https://your-pumpbuddy-host/api/workouts/workout-uuid/summary
+```
+
+```json
+{
+  "id": "workout-uuid",
+  "training_plan_id": "plan-uuid",
+  "training_plan_name": "Push Day A",
+  "gym_id": null,
+  "gym_name": null,
+  "started_at": "2026-04-16T09:00:00Z",
+  "completed_at": "2026-04-16T09:45:00Z",
+  "exercise_count": 1,
+  "completed_set_count": 1
+}
+```
+
+Returns `404 Not Found` if the workout does not exist or does not belong to the authenticated user.

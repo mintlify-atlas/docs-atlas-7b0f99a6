@@ -1,0 +1,107 @@
+{
+  "projectType": "saas",
+  "projectName": "PumpBuddy",
+  "projectDescription": "A self-hosted personal gym workout companion for structured training plans, low-friction workout execution, and durable training history.",
+  "theme": "almond",
+  "primaryColor": "#94cb04",
+  "lightColor": "#545454",
+  "darkColor": null,
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "architecture"
+            ]
+          },
+          {
+            "group": "Deployment",
+            "pages": [
+              "deployment/production",
+              "deployment/development",
+              "deployment/configuration",
+              "deployment/updates"
+            ]
+          },
+          {
+            "group": "Using PumpBuddy",
+            "pages": [
+              "guide/login",
+              "guide/training-plans",
+              "guide/workout-modes",
+              "guide/executing-a-workout",
+              "guide/workout-history",
+              "guide/settings"
+            ]
+          },
+          {
+            "group": "Development",
+            "pages": [
+              "development/setup",
+              "development/quality-checks",
+              "development/openapi",
+              "development/releases"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "api/overview",
+              "api/authentication"
+            ]
+          },
+          {
+            "group": "Endpoints",
+            "pages": [
+              "api/training-plans",
+              "api/gyms",
+              "api/workouts",
+              "api/active-workout"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Structured training plans with versioned exercise definitions",
+    "Two workout modes: configured-gym (equipment-linked) and free-mode",
+    "Real-time active workout tracking with set-by-set progress persistence",
+    "Unilateral and bilateral set tracking with per-side load input",
+    "Load profiles supporting fixed-list and formula-based weight progressions",
+    "Session-based authentication with secure HttpOnly cookies",
+    "Self-hosted via Docker Compose with GHCR-published images",
+    "Rust Axum backend with PostgreSQL persistence",
+    "TypeScript Web Components renderer served via Caddy"
+  ],
+  "publicApiSurface": [
+    "POST /auth/login",
+    "POST /auth/logout",
+    "GET /auth/session",
+    "PATCH /auth/session",
+    "POST /auth/password",
+    "GET /api/about",
+    "GET /api/gyms",
+    "GET /api/training-plans",
+    "GET /api/training-plans/{training_plan_id}",
+    "GET /api/training-plans/{training_plan_id}/options",
+    "POST /api/workouts",
+    "GET /api/workouts/{workout_id}/summary",
+    "GET /api/active-workout",
+    "POST /api/active-workout",
+    "PUT /api/active-workout/{workout_id}",
+    "DELETE /api/active-workout/{workout_id}",
+    "POST /api/active-workout/{workout_id}/complete",
+    "GET /health"
+  ]
+}

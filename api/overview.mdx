@@ -1,0 +1,91 @@
+---
+title: "PumpBuddy REST API overview"
+description: "PumpBuddy backend API overview: base paths (/auth/, /api/), session cookie auth, JSON response format, error shapes, and all available endpoint groups."
+---
+
+The PumpBuddy backend exposes a JSON REST API for managing gym workouts, training plans, and active workout sessions. All resource endpoints are grouped under the `/api/` prefix. Authentication endpoints live under `/auth/`. A lightweight health check is available at `/health`.
+
+## Base paths
+
+| Prefix | Purpose |
+|--------|---------|
+| `/health` | Health check — returns the plain text string `ok` |
+| `/auth/` | Login, logout, session management, and password changes |
+| `/api/` | All protected resource endpoints (require an active session) |
+
+<Note>
+Every `/api/` route requires an active session. Requests without a valid `__Host-pb_session` cookie are rejected with a `401 Unauthorized` response.
+</Note>
+
+## Response format
+
+All responses use `application/json`. Error responses always include a `message` string field. Some validation errors also include a `details` object — for example, when a configured-gym workout cannot start because exercises are missing options, `details` contains a `selected_gym_id` string and a `missing_exercises` array.
+
+```json
+{
+  "message": "Human-readable error description",
+  "details": {
+    "selected_gym_id": "uuid-of-selected-gym",
+    "missing_exercises": [
+      {
+        "training_plan_exercise_id": "...",
+        "exercise_name": "Bench Press",
+        "exercise_position": 1,
+        "reason": "no_realizable_option_in_selected_gym"
+      }
+    ]
+  }
+}
+```
+
+## Endpoint groups
+
+| Group | Base path | Description |
+|-------|-----------|-------------|
+| Auth | `/auth/` | Log in, log out, check the current session, update session profile, and change the account password |
+| About | `/api/about` | Retrieve app version, commit hash, and build timestamp |
+| Gyms | `/api/gyms` | List gyms available to the authenticated user |
+| Training Plans | `/api/training-plans` | List plans, fetch plan detail with exercises, and retrieve exercise variant options for a gym |
+| Workouts | `/api/workouts` | Create a completed workout record and retrieve a workout summary |
+| Active Workout | `/api/active-workout` | Create, update progress, complete, or cancel an in-progress workout session |
+
+## About endpoint
+
+Returns build and version metadata for the running PumpBuddy instance. Requires an active session.
+
+```
+GET /api/about
+```
+
+### Response
+
+<ResponseField name="app_version" type="string">
+  The version string of the running PumpBuddy release (e.g. `v1.2.3`).
+</ResponseField>
+
+<ResponseField name="commit_hash_short" type="string">
+  The short Git commit hash of the build (e.g. `a1b2c3d`).
+</ResponseField>
+
+<ResponseField name="build_timestamp_utc" type="string">
+  ISO 8601 UTC timestamp of when the binary was built.
+</ResponseField>
+
+<ResponseField name="channel" type="string">
+  The release channel. Currently always `"stable"`.
+</ResponseField>
+
+### Example
+
+```bash
+curl -b cookies.txt https://your-pumpbuddy-host/api/about
+```
+
+```json
+{
+  "app_version": "v1.2.3",
+  "commit_hash_short": "a1b2c3d",
+  "build_timestamp_utc": "2026-04-16T10:00:00Z",
+  "channel": "stable"
+}
+```

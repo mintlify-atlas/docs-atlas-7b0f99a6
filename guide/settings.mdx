@@ -1,0 +1,72 @@
+---
+title: "PumpBuddy settings and account options"
+description: "Manage your PumpBuddy account from the Settings screen: update your display name, set a favorite gym, and change your password securely."
+---
+
+The Settings screen gives you control over your account details and personal preferences. You can reach it from the navigation menu (the hamburger icon) on the start screen or during a workout session. Changes take effect immediately after you save them.
+
+## Display name
+
+Your display name is shown as a greeting on the start screen ("Welcome back, [name]!"). It is distinct from your login name, which is fixed.
+
+To change your display name:
+
+1. On the Settings screen, find the **Display name** row.
+2. Click the edit (pencil) icon next to your current display name.
+3. Type your new display name in the input field.
+4. Click **Save**.
+
+<Note>
+  The display name cannot be empty. The Save button is disabled until you have entered at least one non-whitespace character.
+</Note>
+
+To discard your changes without saving, click **Discard**.
+
+## Favorite gym
+
+Setting a favorite gym pre-selects that gym on the start screen whenever you open PumpBuddy. This saves you from manually picking your usual gym every session.
+
+To set or change your favorite gym:
+
+1. On the Settings screen, find the **Favorite gym** row.
+2. Click the edit (pencil) icon.
+3. Choose a gym from the dropdown. Select **No favorite gym** to clear the preference.
+4. Click **Save**.
+
+The Save button is disabled until you select a different gym than the one currently saved.
+
+<Tip>
+  If you train primarily at one location, setting a favorite gym is the quickest way to reduce the steps needed to start each workout.
+</Tip>
+
+## Password
+
+You can change your password from the Settings screen at any time. To do so:
+
+1. On the Settings screen, find the **Password** row (displayed as `********`).
+2. Click the edit (pencil) icon.
+3. Fill in three fields:
+   - **Current password** — your existing password, to confirm your identity.
+   - **New password** — your chosen new password (minimum 8 characters).
+   - **Confirm new password** — repeat the new password to catch typos.
+4. Click **Save**.
+
+PumpBuddy validates the new password client-side before sending it:
+
+- The new password must be at least 8 characters.
+- The new password and confirmation must match exactly.
+
+If validation fails, an error message appears inline and the Save button remains disabled until the input is corrected.
+
+<Warning>
+  If you forget your current password, there is no self-service recovery flow. You would need to reset the credential directly in PostgreSQL or redeploy with a fresh database.
+</Warning>
+
+After a successful password change, PumpBuddy shows a confirmation message ("Password updated successfully.") next to the Password row. After a failed attempt, an error message is shown instead.
+
+## Account details (read-only)
+
+The Settings screen also displays read-only account information:
+
+- **User login** — your login name (for example, `admin`). This cannot be changed from the UI.
+- **Registration date** — the date your account was created.

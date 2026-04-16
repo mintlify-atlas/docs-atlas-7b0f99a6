@@ -1,0 +1,81 @@
+---
+title: "Deploy PumpBuddy to production"
+description: "Run PumpBuddy in production using Docker Compose and GHCR-published images. Covers volume setup, environment config, and first startup."
+---
+
+PumpBuddy ships two Docker Compose files: `runtime/compose/compose.dev.yaml` builds images from local source code and is intended for development, while `runtime/compose/compose.prod.yaml` pulls pre-built images from GitHub Container Registry (GHCR) and is the recommended approach for production deployments.
+
+## Prerequisites
+
+- Docker and Docker Compose installed on the target host
+- Port 8080 available — the renderer binds to `0.0.0.0:8080`
+
+## Starting the production stack
+
+<Steps>
+  <Step title="Create the persistent PostgreSQL volume">
+    Create a named Docker volume to hold your PostgreSQL data. This step is safe to re-run; Docker skips creation if the volume already exists.
+
+    ```bash
+    docker volume create pumpbuddy-postgres-data
+    ```
+  </Step>
+
+  <Step title="Prepare the environment file">
+    Copy the example environment file and fill in the required values.
+
+    ```bash
+    cp runtime/compose/.env.prod.example runtime/compose/.env.prod
+    ```
+
+    Open `runtime/compose/.env.prod` and set all four variables:
+
+    ```bash
+    # Required: image tag published to GHCR for both backend and renderer
+    APP_VERSION=v1.2.3
+
+    # Required: PostgreSQL password used by postgres and backend
+    POSTGRES_PASSWORD=replace-with-strong-secret
+
+    # Recommended: stable compose project name so service/volume names stay consistent across updates
+    COMPOSE_PROJECT_NAME=pumpbuddy
+
+    # Required for production safety: pre-created persistent docker volume name for postgres data
+    POSTGRES_VOLUME_NAME=pumpbuddy-postgres-data
+    ```
+
+    See [Configure PumpBuddy production environment](/deployment/configuration) for a full description of each variable.
+  </Step>
+
+  <Step title="Start the stack">
+    Bring the production stack up in detached mode.
+
+    ```bash
+    docker compose --env-file runtime/compose/.env.prod -f runtime/compose/compose.prod.yaml up -d
+    ```
+
+    Docker Compose pulls the GHCR images for the version specified in `APP_VERSION`, initialises the database schema, runs the `init-access-key` one-shot service, and then starts the backend and renderer.
+  </Step>
+
+  <Step title="Retrieve the initial access key">
+    On first startup, the `init-access-key` service generates a random 32-character access key and prints it to its logs. Retrieve it with:
+
+    ```bash
+    docker compose --env-file runtime/compose/.env.prod -f runtime/compose/compose.prod.yaml logs init-access-key
+    ```
+
+    Look for the line beginning with `Initial Access Key:` in the output.
+
+    <Note>
+      The `init-access-key` service only creates the key when the `users` table is empty. On subsequent restarts it exits immediately without creating or printing anything. Store the key somewhere safe — it will not be displayed again.
+    </Note>
+  </Step>
+</Steps>
+
+## Network architecture
+
+Only the renderer service is publicly exposed. It binds to host port 8080 (`"8080:80"` in the Compose file). The backend and PostgreSQL services communicate over the `pumpbuddy-internal` Docker network and are not reachable from outside the container network.
+
+<Warning>
+  Never run `docker compose down --volumes` against a production stack. That flag removes all named volumes, including `pumpbuddy-postgres-data`, and permanently deletes your PostgreSQL data. To stop the stack safely, use `docker compose stop` or `docker compose down` without the `--volumes` flag.
+</Warning>

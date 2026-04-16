@@ -1,0 +1,61 @@
+---
+title: "PumpBuddy: self-hosted personal training companion"
+description: "PumpBuddy helps you define training plans, execute structured gym workouts with minimal friction, and keep a reliable, analyzable training history."
+---
+
+PumpBuddy is a self-hosted personal gym workout companion built for one person: you. It focuses on structured training plans, low-friction workout execution, and durable training history — without the noise of social features or subscription gates.
+
+<CardGroup cols={2}>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Deploy PumpBuddy and log your first workout in minutes
+  </Card>
+  <Card title="Architecture" icon="sitemap" href="/architecture">
+    Understand the three-service design behind PumpBuddy
+  </Card>
+  <Card title="Deployment" icon="server" href="/deployment/production">
+    Run PumpBuddy in production with Docker Compose
+  </Card>
+  <Card title="API Reference" icon="code" href="/api/overview">
+    Explore the full REST API surface
+  </Card>
+</CardGroup>
+
+## What PumpBuddy does
+
+PumpBuddy gives you a structured environment to manage your gym life:
+
+- **Define training plans** — organize exercises into versioned plans that evolve as your training does
+- **Execute workouts** — follow your plan set by set, with the app tracking load, reps, and progress automatically
+- **Review your history** — every completed workout is stored and queryable, giving you an honest record of your progress
+
+PumpBuddy is intentionally a **personal tool, not a social platform**. There are no friend requests, leaderboards, or public profiles.
+
+## How it works
+
+<Steps>
+  <Step title="Deploy">
+    Spin up the Docker Compose stack — renderer, backend, and PostgreSQL — on any machine or VPS.
+  </Step>
+  <Step title="Log in">
+    Use the initial access key generated on first startup to authenticate. Set a display name and optionally configure your favorite gym.
+  </Step>
+  <Step title="Select a training plan and gym">
+    Pick from your available training plans. Choose a gym to use equipment-linked workout mode, or skip it for free-mode.
+  </Step>
+  <Step title="Work out and save">
+    Execute your plan exercise by exercise. Log each set's load and reps. PumpBuddy saves your progress as you go.
+  </Step>
+</Steps>
+
+## Technology at a glance
+
+| Layer | Technology |
+|---|---|
+| Frontend | TypeScript + Web Components |
+| Backend | Rust (Axum) |
+| Database | PostgreSQL |
+| Deployment | Docker Compose |
+
+<Note>
+  PumpBuddy is released under the **PolyForm Noncommercial License 1.0.0**. Commercial use requires explicit permission from the licensor.
+</Note>

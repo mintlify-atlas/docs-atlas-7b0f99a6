@@ -1,0 +1,70 @@
+---
+title: "Run quality checks in PumpBuddy"
+description: "Run PumpBuddy quality checks via Makefile targets for backend (Rust) and renderer (TypeScript). The same targets run locally and in CI."
+---
+
+PumpBuddy enforces a single entry point for all quality and test execution: the `Makefile`. The same targets used locally are the ones CI runs, so there is no gap between what you verify on your machine and what the pipeline verifies on every push.
+
+<Note>
+  Always use `make` targets for quality and test runs. Do not invoke `cargo test`, `vitest`, `npm test`, or similar tool-native commands directly for quality execution. The Makefile is the only sanctioned interface for contributor and agent workflows.
+</Note>
+
+## Running checks
+
+### Run all checks
+
+To run backend and renderer checks together in sequence:
+
+```bash
+make check
+```
+
+This runs `make check-backend` followed by `make check-renderer`.
+
+### Run backend checks only
+
+```bash
+make check-backend
+```
+
+Delegates to `agent/scripts/run-quality.sh backend`. Covers Rust linting (clippy), tests, and coverage using the toolchain components specified in `backend/rust-toolchain.toml` (`rustfmt`, `clippy`, `llvm-tools-preview`).
+
+### Run renderer checks only
+
+```bash
+make check-renderer
+```
+
+Delegates to `agent/scripts/run-quality.sh renderer`. The renderer check pipeline runs, in order:
+
+1. Lint
+2. Unit tests
+3. Coverage
+4. UI smoke test build (with coverage instrumentation)
+5. UI smoke tests
+6. Coverage merge for UI smoke results
+
+## CI signals
+
+There are two intentionally separate CI pipelines:
+
+| Pipeline | Scope |
+|---|---|
+| **CI Quality** | Backend and renderer software quality (tests, lint, coverage). |
+| **Agent Framework Quality** | Agent framework contracts and script hygiene. |
+
+Keeping these separate means a failure in agent tooling does not block a software quality signal, and vice versa.
+
+You can run the agent framework validation locally with:
+
+```bash
+agent/scripts/check/validate-docs.sh
+```
+
+## Pre-push hook
+
+The managed git hook installed by `make install-git-hooks` runs quality checks automatically before every `git push`. This means the same `make check` pipeline runs locally before your changes reach the remote, catching issues before CI sees them.
+
+<Tip>
+  If you have not yet installed the hook, run `make install-git-hooks` once after cloning. Use `make git-hooks-status` to confirm the hook is active.
+</Tip>

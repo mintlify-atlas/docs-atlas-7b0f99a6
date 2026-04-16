@@ -1,0 +1,55 @@
+---
+title: "Run PumpBuddy for local development"
+description: "Build and run the PumpBuddy development stack from local source code using Docker Compose and Makefile targets. Covers start, stop, and full rebuild."
+---
+
+The development stack is defined in `runtime/compose/compose.dev.yaml` and builds the renderer and backend images directly from local source code rather than pulling pre-built images from GHCR. All Makefile targets for running the stack wrap the same underlying `docker compose -f runtime/compose/compose.dev.yaml` commands, so you do not need to invoke Docker Compose directly during development.
+
+## Getting the dev stack running
+
+<Steps>
+  <Step title="Start the stack">
+    From the repository root, run:
+
+    ```bash
+    make run-app
+    ```
+
+    This target first regenerates the backend API client from the OpenAPI contract (`make refresh-backend-api-client`), then brings up the development stack with `docker compose up -d`. The database is seeded automatically with development data from `runtime/database/10-seed-dev.sql` when the PostgreSQL container initialises for the first time.
+  </Step>
+
+  <Step title="Verify the stack is running">
+    The renderer is accessible at `http://localhost:8080` once all services are healthy. The backend waits for PostgreSQL to pass its health check before starting.
+  </Step>
+
+  <Step title="Stop the stack when done">
+    To stop all running containers without removing volumes:
+
+    ```bash
+    make stop-app
+    ```
+
+    This stops the containers and leaves the development database volume intact, so data persists between sessions.
+  </Step>
+</Steps>
+
+## Makefile targets
+
+| Target | Description |
+|---|---|
+| `make run-app` | Regenerates the backend API client, then starts the dev stack with `docker compose up -d`. |
+| `make stop-app` | Stops the dev stack containers. Does not remove volumes. |
+| `make rebuild-app` | Full rebuild from scratch: removes volumes and orphans, rebuilds all images without cache, brings the stack up, and seeds the development access key via `agent/scripts/seed-dev-access-key.sh`. |
+
+<Note>
+  `make rebuild-app` runs `docker compose down --volumes --remove-orphans` before rebuilding, which **wipes the development database volume**. Use it when you need a clean slate — for example, after schema changes — but not as a routine restart. All development seed data is reapplied automatically by the script after the rebuild.
+</Note>
+
+## Development seed data
+
+The dev stack mounts two SQL files into the PostgreSQL container's init directory:
+
+- `runtime/database/00-schema.sql` — creates the database schema
+- `runtime/database/10-seed-dev.sql` — inserts development seed data
+
+The development access key is not seeded by the SQL file. It is inserted by `agent/scripts/seed-dev-access-key.sh`, which `make rebuild-app` calls automatically after the stack is up.

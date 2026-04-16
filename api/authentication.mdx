@@ -1,0 +1,182 @@
+---
+title: "Authenticate with the PumpBuddy API"
+description: "Log in to PumpBuddy, manage your session cookie, update your session profile, and log out. All /api/ routes require a valid session cookie."
+---
+
+PumpBuddy uses cookie-based sessions for authentication. You log in with your username and password, receive a session cookie in the response, and include that cookie in all subsequent requests. The `/auth/` endpoints do not require an existing session.
+
+## Log in
+
+Send your credentials as a JSON body. On success the server sets a `__Host-pb_session` cookie with a 90-day max-age. Include this cookie in every subsequent request to `/api/` routes.
+
+```
+POST /auth/login
+```
+
+### Request body
+
+<ParamField body="login" type="string" required>
+  The account username.
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  The account password.
+</ParamField>
+
+### Response
+
+Returns `200 OK` with the following body and sets the `__Host-pb_session` cookie (`HttpOnly`, `SameSite=Strict`, 90-day `Max-Age`).
+
+<ResponseField name="authenticated" type="boolean">
+  Always `true` on a successful login.
+</ResponseField>
+
+### Example
+
+```bash
+curl -c cookies.txt -X POST https://your-pumpbuddy-host/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"login": "admin", "password": "your-password"}'
+```
+
+---
+
+## Check the current session
+
+Verify whether the current session cookie is valid and retrieve the authenticated user's profile.
+
+```
+GET /auth/session
+```
+
+### Response
+
+Returns `200 OK` when authenticated, or `401 Unauthorized` when no valid session exists.
+
+<ResponseField name="authenticated" type="boolean">
+  `true` when the session is valid.
+</ResponseField>
+
+<ResponseField name="user" type="object">
+  The authenticated user's profile.
+
+  <Expandable title="user fields">
+    <ResponseField name="id" type="string">
+      The user's unique identifier.
+    </ResponseField>
+    <ResponseField name="login" type="string">
+      The account username.
+    </ResponseField>
+    <ResponseField name="display_name" type="string">
+      The display name shown in the UI.
+    </ResponseField>
+    <ResponseField name="registration_date" type="string">
+      ISO 8601 timestamp of when the account was created.
+    </ResponseField>
+    <ResponseField name="favorite_gym_id" type="string | null">
+      The ID of the user's preferred gym, or `null` if none is set.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Example
+
+```bash
+curl -b cookies.txt https://your-pumpbuddy-host/auth/session
+```
+
+---
+
+## Log out
+
+Invalidate the current session. The server clears the `__Host-pb_session` cookie by setting its `Max-Age` to `0`.
+
+```
+POST /auth/logout
+```
+
+Returns `204 No Content`.
+
+### Example
+
+```bash
+curl -b cookies.txt -c cookies.txt -X POST https://your-pumpbuddy-host/auth/logout
+```
+
+---
+
+## Change password
+
+Update the account password. The current password is verified before the change is applied.
+
+```
+POST /auth/password
+```
+
+### Request body
+
+<ParamField body="current_password" type="string" required>
+  The account's current password. The request is rejected with `409 Conflict` if this does not match.
+</ParamField>
+
+<ParamField body="new_password" type="string" required>
+  The desired new password.
+</ParamField>
+
+<ParamField body="confirm_new_password" type="string" required>
+  Must match `new_password`. The request is rejected with `400 Bad Request` if the values differ.
+</ParamField>
+
+Returns `204 No Content` on success.
+
+### Example
+
+```bash
+curl -b cookies.txt -X POST https://your-pumpbuddy-host/auth/password \
+  -H "Content-Type: application/json" \
+  -d '{
+    "current_password": "old-password",
+    "new_password": "new-password",
+    "confirm_new_password": "new-password"
+  }'
+```
+
+---
+
+## Update session profile
+
+Update the display name and favorite gym for the authenticated user's session. This is the endpoint the Settings screen calls when you save your display name or favorite gym.
+
+```
+PATCH /auth/session
+```
+
+Returns `200 OK` with the updated session response (same shape as `GET /auth/session`).
+
+### Request body
+
+<ParamField body="display_name" type="string" required>
+  The new display name to set for the user.
+</ParamField>
+
+<ParamField body="favorite_gym_id" type="string | null">
+  The ID of the preferred gym to pre-select on the start screen, or `null` to clear the preference. Omit the field to leave the current value unchanged (pass `null` explicitly to clear).
+</ParamField>
+
+### Example
+
+```bash
+curl -b cookies.txt -X PATCH https://your-pumpbuddy-host/auth/session \
+  -H "Content-Type: application/json" \
+  -d '{"display_name": "Alex", "favorite_gym_id": "gym-uuid"}'
+```
+
+---
+
+## Error responses
+
+| Status | Meaning |
+|--------|---------|
+| `401 Unauthorized` | Missing or invalid session cookie |
+| `409 Conflict` | Current password validation failed |
+| `400 Bad Request` | Validation error (e.g. password confirmation mismatch) |

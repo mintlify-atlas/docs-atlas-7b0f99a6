@@ -1,0 +1,86 @@
+---
+title: "Release process for PumpBuddy"
+description: "PumpBuddy releases use semantic-release with conventional commits to auto-version and publish Docker images to GHCR via GitHub Actions workflow_dispatch."
+---
+
+PumpBuddy uses semantic-release with conventional commits to automate versioning and changelog generation. Releases are triggered manually via GitHub Actions and result in versioned Docker images pushed to GitHub Container Registry (GHCR).
+
+## Triggering a release
+
+Releases are triggered via the `Release` GitHub Actions workflow using `workflow_dispatch`. In the agent workflow, `finalize-plan` with `accept` can trigger this automatically when `agent/execution/execution-config.yaml` has `release.trigger_on_finalize_accept: true`, by running:
+
+```bash
+gh workflow run release.yaml --ref main
+```
+
+## Release tooling
+
+Release tooling is repository-managed and pinned via `package-lock.json`. The CI workflow installs exact dependencies and then runs the release:
+
+```bash
+npm ci
+npm run release
+```
+
+To perform a dry run locally without publishing anything:
+
+```bash
+npx semantic-release --dry-run
+```
+
+<Note>
+  Always use `npm ci` (not `npm install`) to install release dependencies. This installs from `package-lock.json` and ensures the exact same toolchain versions used in CI.
+</Note>
+
+## Versioning and commit policy
+
+semantic-release determines the next version from conventional commit messages. The commit policy is defined in `agent/strategy/commit-policy.yaml`. Allowed commit types and their release impact are:
+
+| Type | Release |
+|---|---|
+| Breaking change (`!` or `BREAKING CHANGE`) | Major |
+| `feat` | Minor |
+| `fix`, `perf`, `chore`, `build`, `ci`, `refactor`, `style`, `test` | Patch |
+| `docs` | No release |
+
+Scopes are optional. Allowed scope values are `renderer`, `backend`, `docker`, `database`, `api`, and `deps`. A scope must not equal its type.
+
+## Published images
+
+Both Docker images are pushed to GHCR with the exact git tag produced by semantic-release (for example, `v1.2.3`):
+
+```
+ghcr.io/christianpflugradt/pumpbuddy-backend:<version>
+ghcr.io/christianpflugradt/pumpbuddy-renderer:<version>
+```
+
+Pull examples:
+
+```bash
+docker pull ghcr.io/christianpflugradt/pumpbuddy-backend:v1.2.3
+docker pull ghcr.io/christianpflugradt/pumpbuddy-renderer:v1.2.3
+```
+
+<Note>
+  Always pin to a specific version tag rather than `latest`. The version tag is the exact string produced by semantic-release (e.g., `v1.2.3`) and is identical across both images in the same release.
+</Note>
+
+## Deploying a released version
+
+Use `runtime/compose/compose.prod.yaml` for image-based deployment. Pass the version tag via the `APP_VERSION` environment variable:
+
+```bash
+APP_VERSION=v1.2.3 POSTGRES_PASSWORD=change-me \
+  docker compose -f runtime/compose/compose.prod.yaml up -d
+```
+
+Alternatively, copy `runtime/compose/.env.prod.example` to `runtime/compose/.env.prod`, fill in the required values, and run:
+
+```bash
+docker compose --env-file runtime/compose/.env.prod \
+  -f runtime/compose/compose.prod.yaml up -d
+```
+
+<Warning>
+  Do not run `docker compose down --volumes` in production. It removes database data volumes and cannot be undone.
+</Warning>

@@ -1,0 +1,74 @@
+---
+title: "PumpBuddy architecture overview"
+description: "PumpBuddy's Compose stack: TypeScript renderer (public on port 8080), Rust Axum backend, and PostgreSQL — backend and DB stay on the internal network."
+---
+
+PumpBuddy is composed of three services that run together under Docker Compose. Only the renderer is reachable from outside the container network — the backend and database stay completely internal. This design keeps the attack surface small and makes the system straightforward to operate and reason about.
+
+## Services at a glance
+
+| Service | Technology | Exposure |
+|---|---|---|
+| Renderer | TypeScript + Web Components, served by Caddy | Public — port 8080 |
+| Backend | Rust (Axum framework) | Internal only |
+| PostgreSQL | PostgreSQL 18 | Internal only |
+
+## Renderer
+
+The renderer is the only service that accepts connections from outside the container network. It is a TypeScript application built with Web Components and served by a Caddy file server on port 80 inside the container, mapped to port 8080 on the host.
+
+Caddy acts as a reverse proxy for two path prefixes: `/api/*` and `/auth/*` are forwarded to the backend service on `backend:8080`. All other requests are handled as static files by Caddy's built-in file server. This means the renderer container is the single entry point for all HTTP traffic — browser clients never speak to the backend directly.
+
+## Backend
+
+The backend is a Rust service built on the [Axum](https://github.com/tokio-rs/axum) web framework. It is not exposed on any host port; it is reachable only from within the `pumpbuddy-internal` Docker network, exclusively via the renderer's Caddy reverse proxy.
+
+The backend exposes the following route groups:
+
+- `/health` — liveness probe
+- `/auth/login`, `/auth/logout`, `/auth/session`, `/auth/password` — authentication and session management
+- `/api/*` — protected application routes (training plans, gyms, workouts, active workout), all guarded by session middleware
+
+<Note>
+  Keep the backend off public interfaces. The `compose.prod.yaml` configuration does not publish a host port for the backend service by design. Do not add a `ports` mapping to the backend service in production — all backend access should flow through the renderer's Caddy proxy.
+</Note>
+
+## PostgreSQL
+
+PostgreSQL stores all application data: users, sessions, training plans, exercises, gyms, and workout history. The database is not exposed on any host port and is accessible only within the `pumpbuddy-internal` network.
+
+Data is persisted to a named external Docker volume (`pumpbuddy-postgres-data` by default). The schema is bootstrapped automatically from `runtime/database/00-schema.sql` on first startup via PostgreSQL's `docker-entrypoint-initdb.d` mechanism.
+
+## Network topology
+
+All three services join a single internal Docker network named `pumpbuddy-internal`. The renderer is additionally reachable from the host through the port 8080 mapping. No other service publishes a host port.
+
+```
+Internet / Browser
+        │
+        ▼
+  [renderer:8080]  ←── only publicly reachable service
+        │
+        │  /api/* and /auth/* proxied by Caddy
+        ▼
+  [backend:8080]   ←── pumpbuddy-internal only
+        │
+        ▼
+  [postgres:5432]  ←── pumpbuddy-internal only
+```
+
+## API contract
+
+The renderer and backend communicate over HTTP using a contract defined in `agent/design/api-contract.yaml`. This OpenAPI 3.0 document is the canonical source of truth for all endpoint shapes, request bodies, and response schemas. Client models for both the renderer (TypeScript) and backend (Rust) are generated from this file.
+
+## Session authentication
+
+Authentication uses cookie-based sessions. On successful login, the backend sets an `__Host-pb_session` cookie with the following attributes:
+
+- `HttpOnly` — the cookie is not accessible to JavaScript
+- `SameSite=Strict` — the cookie is not sent on cross-site requests
+- `Secure` — the cookie is only sent over HTTPS
+- `Path=/` — the cookie applies to all paths
+- `Max-Age=7776000` — sessions expire after 90 days of inactivity
+
+The `__Host-` prefix enforces that the cookie is only set from a secure context and that no `Domain` attribute is present, providing an additional layer of origin binding. Session tokens are stored in the database as SHA-256 hashes; the raw token is never persisted.

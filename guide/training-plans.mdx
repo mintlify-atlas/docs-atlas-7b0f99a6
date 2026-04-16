@@ -1,0 +1,59 @@
+---
+title: "Training plans in PumpBuddy"
+description: "Learn how PumpBuddy structures training plans using versioned exercises, variant attributes, load profiles, and equipment station compatibility."
+---
+
+A training plan in PumpBuddy is an ordered collection of exercises that defines your gym program. Each time you start a workout, you choose a training plan — PumpBuddy then walks you through each exercise in sequence, tracking sets, loads, and reps as you go.
+
+## Plans, exercises, and variants
+
+Training plans are built from three layers:
+
+1. **Training plan** — the top-level container with a name and a version history.
+2. **Exercises** — ordered entries in the plan, each referencing a named exercise (for example, "Bench Press" or "Squat"). Position in the plan determines the workout sequence.
+3. **Exercise variants** — the specific form of each exercise (for example, "Barbell" vs. "Smith Machine"). A single exercise can have multiple variants, and the plan can list several variants for an exercise in priority order.
+
+### Training plan versions
+
+Plans are versioned. Each completed workout references the specific version of the plan that was active at that time. This means changes to your plan do not rewrite historical workout records — your history always reflects what you actually did.
+
+## Exercise variant attributes
+
+Each variant carries a set of attributes that control how PumpBuddy presents and records sets during a workout.
+
+| Attribute | Values | Description |
+|---|---|---|
+| `variant_type` | free text | Categorizes the variant (e.g. machine, barbell, dumbbell). |
+| `repetition_kind` | `REPS` \| `SECS` | Whether sets are counted in reps or timed in seconds. |
+| `load_input_mode` | `TOTAL` \| `PER_SIDE` | `TOTAL` records one load value for the set. `PER_SIDE` records a separate load for the left and right sides. |
+| `set_tracking_mode` | `BILATERAL` \| `UNILATERAL` | `BILATERAL` logs one entry per set. `UNILATERAL` logs the left and right sides as separate entries within the same set index. |
+| `requires_station` | boolean | Whether the variant must be linked to an equipment station in the selected gym. |
+
+<Note>
+  The defaults in the database schema are `TOTAL` for `load_input_mode`, `BILATERAL` for `set_tracking_mode`, and `REPS` for `repetition_kind`. A variant only needs explicit values if it deviates from these defaults.
+</Note>
+
+## Load profiles
+
+Equipment stations in a gym are associated with a load profile, which defines the available weight options for that station. Two profile kinds are supported:
+
+- **`fixed_list`** — a discrete set of allowed weight values (for example, a plate-loaded machine with fixed increments).
+- **`formula`** — a minimum value and a step size, generating a continuous range of options (for example, min 0 kg, step 2.5 kg).
+
+During a workout, PumpBuddy uses the station's load profile to populate the weight selector for each set.
+
+## Equipment stations
+
+Each equipment station belongs to a gym and has a name and a load profile. Variants that set `requires_station = true` must be linked to at least one compatible station in the selected gym before you can use them in a configured-gym workout.
+
+<Tip>
+  If a training plan exercise has no realizable option in the selected gym (no variant with a compatible, enabled station), PumpBuddy blocks the workout start and shows you which exercises are missing coverage.
+</Tip>
+
+## Plan exercise variants and rep ranges
+
+When a variant is added to a training plan exercise, you can optionally specify:
+
+- **`rep_min` / `rep_max`** — the target rep range for that variant. PumpBuddy shows this as guidance during the workout (for example, "try 8–12").
+- **`target_sets`** — the intended number of sets. PumpBuddy uses this to indicate when you have reached the target.
+- **`selection_order`** — the priority order used when PumpBuddy resolves which variant to present for a given gym and exercise.

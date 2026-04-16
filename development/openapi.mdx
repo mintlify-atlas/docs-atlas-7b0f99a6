@@ -1,0 +1,88 @@
+---
+title: "OpenAPI contract and model generation"
+description: "PumpBuddy generates typed models for both Rust and TypeScript from a single canonical OpenAPI contract using openapi-generator-cli via Docker."
+---
+
+PumpBuddy maintains a single canonical OpenAPI contract that is the source of truth for the API surface shared between the backend and the renderer. Rather than hand-writing models in both languages, typed clients are generated from this contract using the OpenAPI Generator. This keeps backend and frontend types in sync automatically.
+
+<Note>
+  Model generation requires Docker. The generator runs via `openapitools/openapi-generator-cli:v7.21.0` and is invoked by the Makefile using `docker run`. Make sure Docker is running before executing any `refresh-*` targets.
+</Note>
+
+## Canonical contract location
+
+The API contract lives at:
+
+```
+agent/design/api-contract.yaml
+```
+
+This file is the single source of truth. Do not modify generated output directly — regenerate it from the contract instead.
+
+## Generate all clients
+
+To regenerate both the backend and frontend clients in one command:
+
+```bash
+make refresh-api-clients
+```
+
+This runs `make refresh-backend-api-client` followed by `make refresh-frontend-api-client`.
+
+## Backend client generation
+
+```bash
+make refresh-backend-api-client
+```
+
+Generates Rust models into:
+
+```
+backend/target/generated/openapi/rust
+```
+
+The generator uses the `rust` generator with the following type mappings applied:
+
+| OpenAPI type | Rust type |
+|---|---|
+| `UUID` | `String` |
+| `Uuid` | `String` |
+| `uuid` | `String` |
+| `date-time` | `String` |
+| `DateTime` | `String` |
+
+Only models are generated — APIs, supporting files, model docs, and model tests are excluded via `--global-property models,apis=false,supportingFiles=false,modelDocs=false,modelTests=false`.
+
+## Frontend client generation
+
+```bash
+make refresh-frontend-api-client
+```
+
+Generates TypeScript fetch models into:
+
+```
+renderer/dist/generated/openapi/typescript
+```
+
+The generator uses the `typescript-fetch` generator with `modelPropertyNaming=original` so that property names match the API contract exactly without camelCase conversion.
+
+Only models and the `runtime.ts` supporting file are generated — APIs, model docs, and model tests are excluded.
+
+You can also trigger frontend generation from inside the renderer directory using the npm script:
+
+```bash
+npm run generate:openapi
+```
+
+This calls `make refresh-frontend-api-client` under the hood.
+
+## Docker image used
+
+All generation targets use the same pinned image:
+
+```
+openapitools/openapi-generator-cli:v7.21.0
+```
+
+The image is run with `--rm` and the repository root mounted at `/local`, so generated output is written back into the working tree.

@@ -1,0 +1,76 @@
+---
+title: "Configure PumpBuddy production environment"
+description: "Reference for all environment variables in PumpBuddy's .env.prod file — version, database password, volume name, and project name."
+---
+
+PumpBuddy's production Docker Compose stack reads its configuration from `runtime/compose/.env.prod`. The file is not committed to the repository; instead, `runtime/compose/.env.prod.example` provides a template with all required variables and their recommended defaults. Copy the example to `.env.prod` and set each value before starting the stack.
+
+## Environment variable reference
+
+<ParamField path="APP_VERSION" type="string" required>
+  The image tag used to pull both the backend and renderer images from GHCR. The value must exactly match a published release tag — for example, `v1.2.3`. Both images are published with the same tag, so a single value controls which version of the entire stack runs.
+
+  The GHCR image names are:
+  - `ghcr.io/christianpflugradt/pumpbuddy-backend:<APP_VERSION>`
+  - `ghcr.io/christianpflugradt/pumpbuddy-renderer:<APP_VERSION>`
+
+  Find available tags on the [GitHub Releases page](https://github.com/christianpflugradt/PumpBuddy/releases).
+</ParamField>
+
+<ParamField path="POSTGRES_PASSWORD" type="string" required>
+  The password used by both the `postgres` service and the `backend` service to authenticate with PostgreSQL. The same value is injected into the `DATABASE_URL` connection string for the backend.
+
+  <Warning>
+    Use a strong, randomly generated secret for `POSTGRES_PASSWORD` in production. The database port is not exposed outside the internal container network, but a weak password is still a risk if the host is ever compromised. Do not reuse the placeholder value from the example file.
+  </Warning>
+</ParamField>
+
+<ParamField path="COMPOSE_PROJECT_NAME" type="string" default="pumpbuddy">
+  The Docker Compose project name. Docker Compose uses this value as a prefix for container names, network names, and volume names. Setting a stable value ensures that container and resource names remain consistent across stack restarts and updates.
+
+  Recommended default: `pumpbuddy`
+</ParamField>
+
+<ParamField path="POSTGRES_VOLUME_NAME" type="string" required>
+  The name of the pre-created Docker volume that stores PostgreSQL data. The production Compose file declares this volume as `external: true`, meaning Docker Compose will not create or delete it — you must create it manually before the first startup.
+
+  Recommended default: `pumpbuddy-postgres-data`
+
+  Create the volume before first startup:
+
+  ```bash
+  docker volume create pumpbuddy-postgres-data
+  ```
+</ParamField>
+
+## Port binding
+
+The renderer service binds to port 8080 on all host interfaces (`"8080:80"`). The backend and PostgreSQL services are not exposed outside the `pumpbuddy-internal` Docker network.
+
+## Full example
+
+This is the complete contents of `runtime/compose/.env.prod.example`:
+
+```bash
+# Required: image tag published to GHCR for both backend and renderer
+APP_VERSION=v1.2.3
+
+# Required: PostgreSQL password used by postgres and backend
+POSTGRES_PASSWORD=replace-with-strong-secret
+
+# Recommended: stable compose project name so service/volume names stay consistent across updates
+COMPOSE_PROJECT_NAME=pumpbuddy
+
+# Required for production safety: pre-created persistent docker volume name for postgres data
+POSTGRES_VOLUME_NAME=pumpbuddy-postgres-data
+```
+
+<Tip>
+  Copy the example file to `runtime/compose/.env.prod` to get started:
+
+  ```bash
+  cp runtime/compose/.env.prod.example runtime/compose/.env.prod
+  ```
+
+  Then replace `replace-with-strong-secret` with a real password and set `APP_VERSION` to the release tag you want to run.
+</Tip>

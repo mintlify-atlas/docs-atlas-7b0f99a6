@@ -1,0 +1,62 @@
+---
+title: "Workout modes: configured-gym vs free-mode"
+description: "Choose between configured-gym mode (equipment-linked variant selection) and free-mode (no equipment required) when starting a workout."
+---
+
+When you start a workout in PumpBuddy, you choose one of two modes on the start screen: **Gym Mode** (configured-gym) or **Free Mode**. The mode controls whether PumpBuddy links each exercise to a specific equipment station and variant in your gym, or simply uses the default variant for each exercise without any equipment dependency.
+
+## Choosing a mode on the start screen
+
+On the start screen, after selecting a training plan, you will see a **Workout Mode** radio selector with two options: **Gym Mode** and **Free Mode**. Your choice determines what happens next and how PumpBuddy resolves variants for each exercise in your plan.
+
+<Tabs>
+  <Tab title="Gym Mode (configured-gym)">
+    In Gym Mode, you select a gym from the gym dropdown before starting. PumpBuddy uses that gym's equipment stations to resolve which variant to present for each exercise.
+
+    **How it works:**
+
+    - For each exercise in the plan, PumpBuddy looks up which variants have a compatible, enabled station in the selected gym.
+    - If an exercise has exactly one option, it is selected automatically.
+    - If an exercise has multiple options (different variants or stations), PumpBuddy presents a selector so you can pick the one you will use today.
+    - Your variant and station choice is locked after you log the first set for that exercise.
+
+    **Domain validation:**
+
+    The backend enforces that configured-gym workouts include a `selected_training_plan_exercise_variant_id` and a `selected_variant_id` for every exercise. If any exercise is missing a realizable option in the selected gym, PumpBuddy blocks the workout start and lists the affected exercises.
+
+    **When to use:**
+
+    Use Gym Mode when you are training at one of your configured gyms and want PumpBuddy to track exactly which machine or station you used for each exercise. This produces the most accurate load suggestions in future sessions.
+  </Tab>
+  <Tab title="Free Mode">
+    In Free Mode, no gym is selected. PumpBuddy does not require any equipment station assignment. Instead, it uses the fallback (default) variant for each exercise in the plan.
+
+    **How it works:**
+
+    - PumpBuddy fetches the training plan's exercise list without resolving station-linked variants.
+    - Equipment station selection is skipped entirely for every exercise.
+    - Load input is still recorded, but no station or variant reference is persisted.
+
+    **Domain validation:**
+
+    The backend enforces that free-mode workouts must not include any `selected_training_plan_exercise_variant_id`, `selected_variant_id`, or `selected_station_id` references. Passing station or variant data in free mode is rejected.
+
+    **When to use:**
+
+    Use Free Mode when you are training outside a configured gym — at home, while travelling, or with minimal equipment — and you do not need station-level tracking. Free Mode lets you still follow your plan and log sets without any gym configuration.
+  </Tab>
+</Tabs>
+
+## Comparison at a glance
+
+| | Gym Mode | Free Mode |
+|---|---|---|
+| Gym selection required | Yes | No |
+| Station-linked variants | Yes | No |
+| Variant selector per exercise | When multiple options exist | No |
+| Load suggestions from history | Yes (per variant + station) | No station-level suggestions |
+| Backend variant/station references | Required | Must be absent |
+
+<Note>
+  The mode you select on the start screen is recorded with the workout. Completed workout history distinguishes between gym-mode sessions (with a gym name) and free-mode sessions (no gym).
+</Note>

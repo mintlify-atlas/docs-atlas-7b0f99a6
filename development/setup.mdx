@@ -1,0 +1,97 @@
+---
+title: "Set up PumpBuddy for development"
+description: "Set up PumpBuddy for local development: prerequisites (Docker, Rust, Node.js), git hooks, and running the full service stack with Make."
+---
+
+PumpBuddy runs as three services — a TypeScript renderer, a Rust backend, and a PostgreSQL database — all orchestrated with Docker Compose. The Makefile provides all commands you need to start, stop, and rebuild the stack without invoking Docker directly.
+
+## Prerequisites
+
+Before you begin, make sure the following are available on your machine:
+
+- **Docker and Docker Compose** — required to run the full service stack and to generate OpenAPI clients.
+- **Rust toolchain** — the backend is pinned in `backend/rust-toolchain.toml`. Install [rustup](https://rustup.rs) and the toolchain will be resolved automatically.
+- **Node.js** — required by the renderer. Check `renderer/package.json` for the expected runtime.
+
+The pinned Rust toolchain is channel `1.94` with the `minimal` profile and the `rustfmt`, `clippy`, and `llvm-tools-preview` components.
+
+```toml
+[toolchain]
+channel = "1.94"
+profile = "minimal"
+components = ["rustfmt", "clippy", "llvm-tools-preview"]
+```
+
+## Initial setup
+
+<Steps>
+  <Step title="Clone the repository">
+    ```bash
+    git clone https://github.com/christianpflugradt/PumpBuddy.git
+    cd PumpBuddy
+    ```
+  </Step>
+
+  <Step title="Install git hooks">
+    Run the managed pre-push hook installer so that quality checks run automatically before every `git push`.
+
+    ```bash
+    make install-git-hooks
+    ```
+
+    This runs `agent/scripts/install-git-hooks.sh install`. You can verify the hook status at any time with `make git-hooks-status`.
+  </Step>
+
+  <Step title="Start the development stack">
+    ```bash
+    make run-app
+    ```
+
+    This refreshes the backend OpenAPI client and then starts all services defined in `runtime/compose/compose.dev.yaml` in detached mode. The renderer is the only service exposed publicly; the backend and database stay on the internal container network.
+  </Step>
+</Steps>
+
+## Common Makefile targets
+
+| Target | Description |
+|---|---|
+| `make run-app` | Refresh backend API client, then start the dev stack with `docker compose up -d`. |
+| `make stop-app` | Stop running containers without removing volumes. |
+| `make rebuild-app` | Full teardown, cache-free rebuild, and fresh start including dev seed data. |
+| `make install-git-hooks` | Install the managed pre-push hook. |
+| `make git-hooks-status` | Show the current hook installation status. |
+
+<Note>
+  `make rebuild-app` runs `docker compose down --volumes --remove-orphans` before rebuilding. This removes all local dev volumes. Do not use it when you need to preserve local database state.
+</Note>
+
+## Key dependencies
+
+### Backend (`backend/Cargo.toml`)
+
+The Rust backend uses the following primary dependencies:
+
+```toml
+axum = "0.8"
+sqlx = { version = "0.8", features = ["postgres", "runtime-tokio-rustls", "uuid"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net"] }
+argon2 = "0.5"
+serde = { version = "1", features = ["derive"] }
+uuid = { version = "1", features = ["serde", "v4"] }
+```
+
+Dev dependencies include `testcontainers` for integration tests and `tower` for service utilities.
+
+### Renderer (`renderer/package.json`)
+
+The renderer is built with TypeScript and Vite. Core dev dependencies are:
+
+```json
+{
+  "typescript": "^6.0.2",
+  "vite": "^8.0.5",
+  "vitest": "^4.1.2",
+  "@playwright/test": "^1.59.1",
+  "@vitest/coverage-v8": "^4.1.2"
+}
+```

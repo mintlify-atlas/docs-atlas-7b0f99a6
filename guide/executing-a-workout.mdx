@@ -1,0 +1,69 @@
+---
+title: "Execute a workout in PumpBuddy"
+description: "Walk through a PumpBuddy workout session: selecting variants, logging sets with load and reps, navigating exercises, and completing the session."
+---
+
+A PumpBuddy workout session takes you through each exercise in your training plan one at a time. You log sets with load and reps (or seconds for timed variants), navigate between exercises, and finish when you reach the last exercise. PumpBuddy automatically saves your progress to the backend as you go, so a page refresh does not lose your work.
+
+## Workout flow
+
+<Steps>
+  <Step title="Select a training plan and mode">
+    On the start screen, choose a training plan from the dropdown. Then select **Gym Mode** or **Free Mode**. In Gym Mode, also pick a gym from the gym selector. A workout preview shows the number of exercises in the selected plan and your chosen location.
+
+    When you are ready, click **Start Workout**.
+  </Step>
+  <Step title="Confirm your variant (Gym Mode only)">
+    In Gym Mode, when an exercise has more than one option available in your gym (different variants or stations), PumpBuddy shows a variant selector before you can log sets. Pick the variant and station you will use, then click **Select** to confirm. This choice is locked once you log your first set.
+  </Step>
+  <Step title="Log a set">
+    For each exercise, PumpBuddy shows the active set panel. Fill in:
+
+    - **Load** — the weight in kilograms. For `PER_SIDE` variants, the field is labelled **Load per Side** and you enter the weight for one side.
+    - **REPS** — the number of repetitions. For `SECS` variants, a timer control replaces the reps field; start, pause, and reset the timer using the playback buttons, or tap the timer display to open a minute/second picker.
+
+    PumpBuddy pre-fills the load field with a suggested starting value based on your last workout history for the same exercise, variant, and station. A rep range guidance label (for example, "try 8–12") appears when the training plan defines rep targets for the variant.
+
+    When you are satisfied with the values, click **Complete Set** (or **Complete Left Side** for unilateral exercises — see below).
+  </Step>
+  <Step title="Log per-side sets (UNILATERAL variants)">
+    For variants with `set_tracking_mode = UNILATERAL`, PumpBuddy tracks the left and right sides separately within each set index. You complete the left side first, then the right side. Both sides must be logged for the set to count as a full completed set.
+  </Step>
+  <Step title="Review completed sets">
+    Below the active set panel, a history section shows all sets logged for the current exercise in the session. You can delete the most recently logged set if you made an error.
+  </Step>
+  <Step title="Move to the next exercise">
+    Click **Next** to advance to the following exercise in the plan. If you want to skip the current exercise without logging any sets, clicking Next still records the exercise as skipped in the backend. You can also click **Previous** to go back and review an earlier exercise (earlier exercises are shown in read-only mode).
+  </Step>
+  <Step title="Finish the workout">
+    On the last exercise, the **Next** button is replaced by **Finish Workout**. Clicking it completes the session and navigates you to the completion screen.
+  </Step>
+  <Step title="Review the completion summary">
+    The completion screen displays your workout summary, including:
+
+    - Exercises completed
+    - Total sets completed
+    - Total reps
+    - Total weight moved (kg)
+    - Workout duration
+    - Volume per minute (kg/min)
+
+    Click **Return to Start** to go back to the start screen and begin another session.
+  </Step>
+</Steps>
+
+## Auto-save
+
+PumpBuddy saves your progress to the backend every time you complete a set, delete a set, confirm a variant, or skip an exercise. The exercise screen shows a "Saving workout progress..." indicator while a save is in flight. If connectivity is lost, PumpBuddy shows an error message and keeps your in-session progress intact — do not close the tab until the error resolves and your data syncs.
+
+<Warning>
+  If you close the browser tab while a save is pending, unsaved sets may be lost. Keep the tab open until the save indicator clears.
+</Warning>
+
+## Cancelling a workout
+
+If you want to abandon a workout after at least one exercise has been persisted to the backend, a **Cancel Workout** button appears at the bottom of the exercise screen. Cancelling deletes the active workout record from the backend and returns you to the start screen.
+
+<Note>
+  Cancel Workout is only available once the workout has been persisted (i.e. after your first completed set has synced). Before that point, leaving the start screen is enough to discard the session.
+</Note>
